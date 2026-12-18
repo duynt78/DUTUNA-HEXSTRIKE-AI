@@ -83,3 +83,33 @@ CREATE INDEX IF NOT EXISTS idx_audit_tenant ON audit_events(tenant_id,created_at
 CREATE INDEX IF NOT EXISTS idx_reports_tenant ON reports(tenant_id,created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_agents_tenant ON agent_runs(tenant_id,created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_membership_user ON tenant_memberships(user_id,active);
+
+CREATE TABLE IF NOT EXISTS governance_approvals (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL REFERENCES tenants(id),
+  requested_by TEXT NOT NULL REFERENCES users(id),
+  action_type TEXT NOT NULL,
+  request_json TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected','expired','consumed')),
+  decided_by TEXT REFERENCES users(id),
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  decided_at TEXT
+);
+CREATE TABLE IF NOT EXISTS tenant_tool_registry (
+  tenant_id TEXT NOT NULL REFERENCES tenants(id),
+  name TEXT NOT NULL,
+  version TEXT NOT NULL,
+  description TEXT NOT NULL,
+  risk_level TEXT NOT NULL CHECK(risk_level IN ('read_only','low','medium','high')),
+  enabled INTEGER NOT NULL DEFAULT 0 CHECK(enabled IN (0,1)),
+  requires_approval INTEGER NOT NULL DEFAULT 1 CHECK(requires_approval IN (0,1)),
+  manifest_json TEXT NOT NULL,
+  signature TEXT NOT NULL,
+  key_id TEXT NOT NULL,
+  handler_id TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY(tenant_id,name)
+);
+CREATE INDEX IF NOT EXISTS idx_governance_approvals_tenant ON governance_approvals(tenant_id,status,created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_tenant_tools ON tenant_tool_registry(tenant_id,enabled);
