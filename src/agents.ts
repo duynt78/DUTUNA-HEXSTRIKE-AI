@@ -31,7 +31,7 @@ export async function runAgentPipeline(env:Env,identity:Identity,assetId:string)
     await step("header-audit-agent",{status:"completed",method:"single_https_get",http_status:response.status,missing_headers:missing,redirects_followed:0});
    }
   }catch(error){await step("header-audit-agent",{status:"failed",reason:error instanceof Error?error.message:"network_error"},"failed");}
-  const findings=await env.DB.prepare("SELECT id,title,description,severity,evidence_json FROM findings WHERE asset_id=? AND tenant_id=? ORDER BY created_at DESC LIMIT 100")
+  const findings=await env.DB.prepare("SELECT id,title,description,severity,evidence_json FROM findings WHERE asset_id=? AND tenant_id=? ORDER BY created_at DESC LIMIT 20")
    .bind(assetId,identity.tenantId).all<{id:string;title:string;description:string;severity:string;evidence_json:string}>();
   const analyses=[];
   for(const finding of findings.results){
