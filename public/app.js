@@ -13,7 +13,7 @@ const toast = (message) => {
 async function api(path,options={}){
  const response=await fetch(path,{...options,headers:{"content-type":"application/json",...(selectedTenant?{"X-DUTUNA-TENANT":selectedTenant}:{}),...(options.headers||{})},credentials:"same-origin"});
  let data={};try{data=await response.json();}catch{}
- if(!response.ok&&response.status===403&&data.error==="tenant_access_denied"&&selectedTenant){selectedTenant="";localStorage.removeItem("dutunaTenant");return api(path,options);}\n if(!response.ok)throw new Error(data.error||`HTTP ${response.status}`);
+ if(!response.ok)throw new Error(data.error||`HTTP ${response.status}`);
  return data;
 }
 function showTab(name){
@@ -68,7 +68,7 @@ async function load(){
   renderAssets(assets.assets);
   $("#aiMode").textContent=caps.ai_enabled?`Workers AI: ${caps.ai_model}. Kết quả chỉ là khuyến nghị, cần người kiểm tra.`:"AI model chưa được cấu hình. Hệ thống hiện dùng rules-v1 để phân loại bằng chứng; chưa phát sinh phí AI.";
   await Promise.all([loadReports(),loadRuns(),loadApprovals(),loadMembers(),loadTools()]);
- }catch(e){$("#connection").textContent="Chưa xác thực";$("#identity").textContent=e.message;$("#assetList").innerHTML='<div class="empty">Cần đăng nhập qua Cloudflare Access để sử dụng.</div>';}
+ }catch(e){if(selectedTenant&&e.message==="tenant_access_denied"){selectedTenant="";localStorage.removeItem("dutunaTenant");return load();}$("#connection").textContent="Chưa xác thực";$("#identity").textContent=e.message;$("#assetList").innerHTML='<div class="empty">Cần đăng nhập qua Cloudflare Access để sử dụng.</div>';}
 }
 $("#assetForm").addEventListener("submit",async e=>{e.preventDefault();try{const result=await api("/api/assets",{method:"POST",body:JSON.stringify({hostname:$("#hostname").value.trim()})});$("#hostname").value="";toast(`Đã thêm ${result.hostname}; chờ Admin xác minh.`);await load();}catch(err){toast(err.message);}});
 $("#assetList").addEventListener("click",async e=>{
