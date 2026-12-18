@@ -5,7 +5,7 @@ let jwksCache:ReturnType<typeof createRemoteJWKSet>|undefined;
 function json(data:unknown,status=200){return new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});}
 export function hasRole(identity:Identity,required:Role){return roleRank[identity.role]>=roleRank[required];}
 export async function authenticate(request:Request,env:Env):Promise<Identity|Response>{
- const token=request.headers.get("CF-Access-JWT-Assertion")||request.headers.get("Authorization")?.replace(/^Bearer\\s+/i,"");
+ const token=request.headers.get("CF-Access-JWT-Assertion")||request.headers.get("Authorization")?.replace(/^Bearer\s+/i,"");
  if(!token)return json({error:"authentication_required"},401);
  if(!env.CF_ACCESS_TEAM_DOMAIN||!env.CF_ACCESS_AUD||env.CF_ACCESS_TEAM_DOMAIN.startsWith("REPLACE_")||env.CF_ACCESS_AUD.startsWith("REPLACE_"))return json({error:"access_not_configured"},503);
  try{
