@@ -20,4 +20,7 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npm run typecheck
+      - run: node --check public/app.js
+      - run: node --check scripts/generate-tool-keypair.mjs
+      - run: node --check scripts/sign-tool-manifest.mjs
       - run: npm test
