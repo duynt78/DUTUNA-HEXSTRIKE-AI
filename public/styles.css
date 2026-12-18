@@ -11,3 +11,8 @@
   .item-main{flex-basis:55%}
   .item-actions{width:100%;justify-content:flex-start}
 }
+
+.report-detail{white-space:pre-wrap;overflow-wrap:anywhere;max-height:65vh;overflow:auto;padding:15px;background:#07130d;border:1px solid var(--line);border-radius:12px;color:#d9f1df;font-size:12px;margin-top:14px}
+.item-actions{display:flex;gap:7px;flex-wrap:wrap}
+.item-main{min-width:0;flex:1}
+@media(max-width:650px){.item{align-items:flex-start;flex-wrap:wrap}.item-actions{width:100%;justify-content:flex-start}.report-detail{font-size:11px}}
