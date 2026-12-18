@@ -21,20 +21,20 @@ async function api(request:Request,env:Env,identity:Identity){
  if(path==="/api/tools"&&method==="GET")return json({tools:await listRegistry(env,identity),public_key_configured:!!env.TOOL_REGISTRY_PUBLIC_KEY});
  if(path==="/api/assets"&&method==="GET"){
   const rows=hasRole(identity,"admin")
-   ?await env.DB.prepare("SELECT id,hostname,verification_status,created_at FROM assets WHERE tenant_id=? ORDER BY created_at DESC LIMIT 100").bind(identity.tenantId).all()
-   :await env.DB.prepare("SELECT id,hostname,verification_status,created_at FROM assets WHERE tenant_id=? AND owner_user_id=? ORDER BY created_at DESC LIMIT 100").bind(identity.tenantId,identity.userId).all();
+   ?await env.DB.prepare("SELECT id,hostname,verification_status,verification_token,created_at FROM assets WHERE tenant_id=? ORDER BY created_at DESC LIMIT 100").bind(identity.tenantId).all()
+   :await env.DB.prepare("SELECT id,hostname,verification_status,verification_token,created_at FROM assets WHERE tenant_id=? AND owner_user_id=? ORDER BY created_at DESC LIMIT 100").bind(identity.tenantId,identity.userId).all();
   return json({assets:rows.results});
  }
  if(path==="/api/assets"&&method==="POST"){
   if(!hasRole(identity,"analyst"))return json({error:"insufficient_role"},403);
   const body=await bodyOf(request),hostname=normalizeHostname(String(body?.hostname||""));
   if(!hostname)return json({error:"invalid_hostname_https_fqdn_required"},400);
-  const id=uuid();
-  try{await env.DB.prepare("INSERT INTO assets(id,tenant_id,owner_user_id,hostname,scheme,verification_status) VALUES(?,?,?,?, 'https','pending')")
-    .bind(id,identity.tenantId,identity.userId,hostname).run();}
+  const id=uuid(),verificationToken=crypto.randomUUID();
+  try{await env.DB.prepare("INSERT INTO assets(id,tenant_id,owner_user_id,hostname,scheme,verification_status,verification_token) VALUES(?,?,?,?, 'https','pending',?)")
+    .bind(id,identity.tenantId,identity.userId,hostname,verificationToken).run();}
   catch{return json({error:"asset_already_registered_or_invalid"},409);}
   await audit(env,identity,"asset_register","asset",id,"success",{hostname,verification_status:"pending"});
-  return json({id,hostname,verification_status:"pending"},201);
+  return json({id,hostname,verification_status:"pending",verification:{record_type:"TXT",record_name:"_dutuna-verify."+hostname,record_value:verificationToken}},201);
  }
  if(path==="/api/findings"&&method==="GET"){
   const rows=hasRole(identity,"admin")
@@ -47,10 +47,27 @@ async function api(request:Request,env:Env,identity:Identity){
   const body=await bodyOf(request),decision=body?.decision;
   if(decision!=="verified"&&decision!=="rejected")return json({error:"invalid_decision"},400);
   const id=String(body?.asset_id||"");
-  const result=await env.DB.prepare("UPDATE assets SET verification_status=?,verified_at=CASE WHEN ?='verified' THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE NULL END WHERE id=? AND tenant_id=?")
-   .bind(decision,decision,id,identity.tenantId).run();
-  await audit(env,identity,"asset_verification","asset",id,result.meta.changes?"success":"denied",{decision});
-  return json({success:!!result.meta.changes});
+  const asset=await env.DB.prepare("SELECT hostname,verification_token,verification_status FROM assets WHERE id=? AND tenant_id=?")
+   .bind(id,identity.tenantId).first<{hostname:string;verification_token:string|null;verification_status:string}>();
+  if(!asset||asset.verification_status!=="pending"||!asset.verification_token)return json({error:"asset_not_pending_or_challenge_missing"},404);
+  if(decision==="verified"){
+   const dnsUrl=new URL("https://cloudflare-dns.com/dns-query");
+   dnsUrl.searchParams.set("name","_dutuna-verify."+asset.hostname);
+   dnsUrl.searchParams.set("type","TXT");
+   let answers:string[]=[];
+   try{
+    const dnsResponse=await fetch(dnsUrl,{headers:{accept:"application/dns-json"},signal:AbortSignal.timeout(5000)});
+    if(dnsResponse.ok){
+     const dnsBody=await dnsResponse.json() as {Answer?:Array<{data?:string}>};
+     answers=(dnsBody.Answer||[]).map(a=>String(a.data||"").replaceAll('"',"").replaceAll("\\\\",""));
+    }
+   }catch{/* fail closed */}
+   if(!answers.includes(asset.verification_token))return json({error:"dns_txt_challenge_not_found",record_name:"_dutuna-verify."+asset.hostname},409);
+  }
+  const result=await env.DB.prepare("UPDATE assets SET verification_status=?,verification_method=?,verified_at=CASE WHEN ?='verified' THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE NULL END WHERE id=? AND tenant_id=? AND verification_status='pending'")
+   .bind(decision,decision==="verified"?"dns_txt":"admin_rejected",decision,id,identity.tenantId).run();
+  await audit(env,identity,"asset_verification","asset",id,result.meta.changes?"success":"denied",{decision,method:decision==="verified"?"dns_txt":"admin_rejected"});
+  return json({success:!!result.meta.changes,verification_method:decision==="verified"?"dns_txt":null});
  }
  if(path==="/api/audit"&&method==="GET"){
   if(identity.role!=="admin")return json({error:"admin_required"},403);
