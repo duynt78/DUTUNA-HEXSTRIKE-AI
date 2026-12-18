@@ -17,6 +17,8 @@ async function api(request:Request,env:Env,identity:Identity){
   const tenant=await env.DB.prepare("SELECT id,name,slug,created_at FROM tenants WHERE id=?").bind(identity.tenantId).first();
   return json({tenant});
  }
+ if(path==="/api/capabilities"&&method==="GET")return json({ai_enabled:!!(env.AI&&env.AI_MODEL),ai_model:env.AI&&env.AI_MODEL?env.AI_MODEL:null,tool_signing_configured:!!env.TOOL_REGISTRY_PUBLIC_KEY,agents_enabled:true,active_scanning:false,command_execution:false});
+ if(path==="/api/tools"&&method==="GET")return json({tools:await listRegistry(env,identity),public_key_configured:!!env.TOOL_REGISTRY_PUBLIC_KEY});
  if(path==="/api/assets"&&method==="GET"){
   const rows=hasRole(identity,"admin")
    ?await env.DB.prepare("SELECT id,hostname,verification_status,created_at FROM assets WHERE tenant_id=? ORDER BY created_at DESC LIMIT 100").bind(identity.tenantId).all()
