@@ -21,10 +21,12 @@ export async function authenticate(request:Request,env:Env):Promise<Identity|Res
    if(user)await env.DB.prepare("INSERT OR IGNORE INTO tenant_memberships(tenant_id,user_id,role,active) VALUES('default',?,'admin',1)").bind(user.id).run();
   }
   if(!user||user.active!==1)return json({error:"user_not_authorized"},403);
-  const tenantId=request.headers.get("X-DUTUNA-TENANT")?.trim()||"default";
-  const membership=await env.DB.prepare("SELECT role,active FROM tenant_memberships WHERE tenant_id=? AND user_id=?").bind(tenantId,user.id).first<{role:Role;active:number}>();
+  const requestedTenant=request.headers.get("X-DUTUNA-TENANT")?.trim();
+  const membership=requestedTenant
+   ?await env.DB.prepare("SELECT tenant_id,role,active FROM tenant_memberships WHERE tenant_id=? AND user_id=?").bind(requestedTenant,user.id).first<{tenant_id:string;role:Role;active:number}>()
+   :await env.DB.prepare("SELECT tenant_id,role,active FROM tenant_memberships WHERE user_id=? AND active=1 ORDER BY CASE WHEN tenant_id='default' THEN 0 ELSE 1 END,created_at ASC LIMIT 1").bind(user.id).first<{tenant_id:string;role:Role;active:number}>();
   if(!membership||membership.active!==1)return json({error:"tenant_access_denied"},403);
-  return {email,sub,role:membership.role,userId:user.id,tenantId};
+  return {email,sub,role:membership.role,userId:user.id,tenantId:membership.tenant_id};
  }catch{return json({error:"invalid_or_expired_access_token"},401);}
 }
 export async function audit(env:Env,identity:Identity,action:string,resourceType:string,resourceId:string|null,outcome:"allowed"|"denied"|"success"|"error",detail:Record<string,unknown>={}){
