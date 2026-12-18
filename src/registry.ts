@@ -13,7 +13,10 @@ export async function verifyManifest(env:Env,manifest:ToolManifest,signature:str
 export async function registerSignedTool(env:Env,identity:Identity,manifest:ToolManifest,signature:string){
  if(!await verifyManifest(env,manifest,signature))throw new Error("invalid_tool_signature_or_handler");
  const name=manifest.name.trim();
- if(!/^[a-z][a-z0-9_]{2,63}$/.test(name)||!manifest.version||manifest.description.length>500)throw new Error("invalid_tool_manifest");
+ if(!manifest||!/^dutuna_ext_[a-z0-9_]{1,48}$/.test(name)||typeof manifest.version!=="string"||!manifest.version||
+ typeof manifest.description!=="string"||manifest.description.length>500||
+ !["read_only","low","medium","high"].includes(manifest.risk_level)||!allowedHandlers.has(manifest.handler_id))
+  throw new Error("invalid_tool_manifest");
  await env.DB.prepare(`INSERT INTO tenant_tool_registry(tenant_id,name,version,description,risk_level,enabled,requires_approval,manifest_json,signature,key_id,handler_id,updated_at)
  VALUES(?,?,?,?,?,0,1,?,?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'))
  ON CONFLICT(tenant_id,name) DO UPDATE SET version=excluded.version,description=excluded.description,risk_level=excluded.risk_level,
