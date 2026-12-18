@@ -11,4 +11,4 @@ export interface Env {
 }
 export type Role = "admin" | "analyst" | "viewer";
 export interface Identity { email:string; sub:string; role:Role; userId:string; tenantId:string; }
-export interface Asset { id:string; owner_user_id:string; tenant_id:string; hostname:string; scheme:"https"; verification_status:"pending"|"verified"|"rejected"; }
+export interface Asset { id:string; owner_user_id:string; tenant_id:string; hostname:string; scheme:"https"; verification_status:"pending"|"verified"|"rejected"; verification_token?:string|null; }
