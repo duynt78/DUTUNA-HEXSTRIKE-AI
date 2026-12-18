@@ -15,7 +15,7 @@ export async function listTools(env:Env,identity:Identity){
   if(!row.manifest_json||!row.signature)continue;
   try{
    const manifest=JSON.parse(row.manifest_json);
-   if(await verifyManifest(env,manifest,row.signature)&&manifest.handler_id===row.handler_id){
+   if(await verifyManifest(env,manifest,row.signature)&&manifest.handler_id===row.handler_id&&manifest.name===row.name&&manifest.version===row.version&&manifest.description===row.description&&manifest.risk_level===row.risk_level){
     const inputSchema:Record<string,unknown>=row.handler_id==="list_assets"?{type:"object",properties:{},additionalProperties:false}:{type:"object",properties:{asset_id:{type:"string"}},required:["asset_id"],additionalProperties:false};
     dynamic.push({name:row.name,description:row.description,inputSchema,handler:row.handler_id});
    }
@@ -30,7 +30,7 @@ export async function callTool(env:Env,identity:Identity,name:string,args:Record
    .first<{name:string;manifest_json:string;signature:string;handler_id:string;risk_level:string;enabled:number}>();
   if(!row||row.enabled!==1||row.risk_level!=="read_only"||!row.manifest_json||!row.signature)throw new Error("tool_not_available");
   const manifest=JSON.parse(row.manifest_json);
-  if(!await verifyManifest(env,manifest,row.signature)||manifest.handler_id!==row.handler_id)throw new Error("tool_signature_invalid");
+  if(!await verifyManifest(env,manifest,row.signature)||manifest.handler_id!==row.handler_id||manifest.name!==row.name||manifest.version!==row.version||manifest.description===undefined)throw new Error("tool_signature_invalid");
   handler=row.handler_id;
  }
  if(handler==="list_assets"){
