@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { normalizeHostname } from "../src/policy";
+import { normalizeHostname } from "./src/policy";
 
 describe("scope hostname validation", () => {
   it("accepts a plain public DNS hostname", () => expect(normalizeHostname("example.com")).toBe("example.com"));
