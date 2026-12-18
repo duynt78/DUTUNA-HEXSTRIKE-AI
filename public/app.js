@@ -60,7 +60,10 @@ async function loadTools(){
 async function load(){
  try{
   const [me,assets,findings,caps,tenantData]=await Promise.all([api("/api/me"),api("/api/assets"),api("/api/findings"),api("/api/capabilities"),api("/api/tenants")]);
-  currentUser=me;cachedAssets=assets.assets;\n  if(!selectedTenant){selectedTenant=me.tenant_id;localStorage.setItem("dutunaTenant",selectedTenant);}\n  $("#tenantSelect").innerHTML=tenantData.tenants.map(t=>`<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)} · ${escapeHtml(t.role)}</option>`).join("");\n  $("#tenantSelect").value=me.tenant_id;
+  currentUser=me;cachedAssets=assets.assets;
+  if(!selectedTenant){selectedTenant=me.tenant_id;localStorage.setItem("dutunaTenant",selectedTenant);}
+  $("#tenantSelect").innerHTML=tenantData.tenants.map(t=>`<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)} · ${escapeHtml(t.role)}</option>`).join("");
+  $("#tenantSelect").value=me.tenant_id;
   $("#connection").textContent="● Đã xác thực";$("#connection").style.color="var(--green)";
   $("#identity").textContent=`${me.email} · ${me.role} · Workspace: ${me.tenant_id}`;
   $("#assetCount").textContent=assets.assets.length;$("#findingCount").textContent=findings.findings.length;
@@ -100,7 +103,9 @@ $("#toolList").addEventListener("click",async e=>{
  const b=e.target.closest("button[data-request-tool]");if(!b)return;
  try{const enabled=b.dataset.enabled==="true";const r=await api("/api/approvals",{method:"POST",body:JSON.stringify({action_type:"tool.enable",request:{tool_name:b.dataset.requestTool,enabled}})});toast(`Đã gửi yêu cầu phê duyệt ${r.id.slice(0,8)}`);await loadApprovals();}catch(err){toast(err.message);}
 });
- $("#tenantSelect").addEventListener("change",e=>{selectedTenant=e.target.value;localStorage.setItem("dutunaTenant",selectedTenant);load();});\n$("#tenantForm").addEventListener("submit",async e=>{e.preventDefault();try{const r=await api("/api/admin/tenants",{method:"POST",body:JSON.stringify({name:$("#tenantName").value.trim(),slug:$("#tenantSlug").value.trim()})});selectedTenant=r.id;localStorage.setItem("dutunaTenant",selectedTenant);toast("Đã tạo workspace.");await load();}catch(err){toast(err.message);}});\n$("#memberForm").addEventListener("submit",async e=>{e.preventDefault();try{const r=await api("/api/admin/members",{method:"POST",body:JSON.stringify({email:$("#memberEmail").value.trim(),role:$("#memberRole").value})});toast(`Đã mời ${r.email} vào workspace.`);$("#memberEmail").value="";await loadMembers();}catch(err){toast(err.message);}});
+ $("#tenantSelect").addEventListener("change",e=>{selectedTenant=e.target.value;localStorage.setItem("dutunaTenant",selectedTenant);load();});
+$("#tenantForm").addEventListener("submit",async e=>{e.preventDefault();try{const r=await api("/api/admin/tenants",{method:"POST",body:JSON.stringify({name:$("#tenantName").value.trim(),slug:$("#tenantSlug").value.trim()})});selectedTenant=r.id;localStorage.setItem("dutunaTenant",selectedTenant);toast("Đã tạo workspace.");await load();}catch(err){toast(err.message);}});
+$("#memberForm").addEventListener("submit",async e=>{e.preventDefault();try{const r=await api("/api/admin/members",{method:"POST",body:JSON.stringify({email:$("#memberEmail").value.trim(),role:$("#memberRole").value})});toast(`Đã mời ${r.email} vào workspace.`);$("#memberEmail").value="";await loadMembers();}catch(err){toast(err.message);}});
 $("#refresh").addEventListener("click",load);
 $("#refreshReports").addEventListener("click",loadReports);
 $("#refreshApprovals").addEventListener("click",loadApprovals);
