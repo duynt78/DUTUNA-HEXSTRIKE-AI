@@ -14,32 +14,32 @@ export async function registerSignedTool(env:Env,identity:Identity,manifest:Tool
  if(!await verifyManifest(env,manifest,signature))throw new Error("invalid_tool_signature_or_handler");
  const name=manifest.name.trim();
  if(!/^[a-z][a-z0-9_]{2,63}$/.test(name)||!manifest.version||manifest.description.length>500)throw new Error("invalid_tool_manifest");
- await env.DB.prepare(`INSERT INTO tool_registry(name,version,description,risk_level,enabled,requires_approval,manifest_json,signature,key_id,handler_id,updated_at)
- VALUES(?,?,?,?,0,1,?,?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'))
- ON CONFLICT(name) DO UPDATE SET version=excluded.version,description=excluded.description,risk_level=excluded.risk_level,
+ await env.DB.prepare(`INSERT INTO tenant_tool_registry(tenant_id,name,version,description,risk_level,enabled,requires_approval,manifest_json,signature,key_id,handler_id,updated_at)
+ VALUES(?,?,?,?,?,0,1,?,?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+ ON CONFLICT(tenant_id,name) DO UPDATE SET version=excluded.version,description=excluded.description,risk_level=excluded.risk_level,
  enabled=0,requires_approval=1,manifest_json=excluded.manifest_json,signature=excluded.signature,key_id=excluded.key_id,
  handler_id=excluded.handler_id,updated_at=excluded.updated_at`)
- .bind(name,manifest.version,manifest.description,manifest.risk_level,JSON.stringify(manifest),signature,env.TOOL_REGISTRY_KEY_ID||"primary",manifest.handler_id).run();
- await audit(env,identity,"tool_registry_register","tool",name,"success",{risk_level:manifest.risk_level,enabled:false});
+ .bind(identity.tenantId,name,manifest.version,manifest.description,manifest.risk_level,JSON.stringify(manifest),signature,env.TOOL_REGISTRY_KEY_ID||"primary",manifest.handler_id).run();
+ await audit(env,identity,"tenant_tool_registry_register","tool",name,"success",{risk_level:manifest.risk_level,enabled:false});
  return {name,enabled:false,requires_approval:true};
 }
-export async function listRegistry(env:Env){
- const rows=await env.DB.prepare("SELECT name,version,description,risk_level,enabled,requires_approval,key_id,handler_id,updated_at FROM tool_registry ORDER BY name").all();
+export async function listRegistry(env:Env,identity:Identity){
+ const rows=await env.DB.prepare("SELECT name,version,description,risk_level,enabled,requires_approval,key_id,handler_id,updated_at FROM tenant_tool_registry WHERE tenant_id=? ORDER BY name").bind(identity.tenantId).all();
  return rows.results;
 }
 export async function setToolEnabled(env:Env,identity:Identity,name:string,enabled:boolean,approvalId:string){
- const approval=await env.DB.prepare("SELECT id,status,action_type,request_json,expires_at FROM approvals WHERE id=? AND tenant_id=?")
+ const approval=await env.DB.prepare("SELECT id,status,action_type,request_json,expires_at FROM governance_approvals WHERE id=? AND tenant_id=?")
  .bind(approvalId,identity.tenantId).first<{id:string;status:string;action_type:string;request_json:string;expires_at:string}>();
  if(!approval||approval.status!=="approved"||approval.action_type!=="tool.enable"||new Date(approval.expires_at).getTime()<=Date.now())throw new Error("valid_approved_tool_enable_request_required");
  const request=JSON.parse(approval.request_json);
  if(request.tool_name!==name||request.enabled!==enabled)throw new Error("approval_scope_mismatch");
- const tool=await env.DB.prepare("SELECT name,manifest_json,signature,handler_id FROM tool_registry WHERE name=?").bind(name).first<{name:string;manifest_json:string;signature:string;handler_id:string}>();
+ const tool=await env.DB.prepare("SELECT name,manifest_json,signature,handler_id FROM tenant_tool_registry WHERE tenant_id=? AND name=?").bind(identity.tenantId,name).first<{name:string;manifest_json:string;signature:string;handler_id:string}>();
  if(!tool||!tool.manifest_json||!tool.signature)throw new Error("signed_tool_not_found");
  if(!await verifyManifest(env,JSON.parse(tool.manifest_json) as ToolManifest,tool.signature))throw new Error("tool_signature_invalid");
  const result=await env.DB.batch([
-  env.DB.prepare("UPDATE approvals SET status='consumed',decided_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND status='approved'").bind(approvalId),
-  env.DB.prepare("UPDATE tool_registry SET enabled=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE name=?").bind(enabled?1:0,name)
+  env.DB.prepare("UPDATE governance_approvals SET status='consumed',decided_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND status='approved'").bind(approvalId),
+  env.DB.prepare("UPDATE tenant_tool_registry SET enabled=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE tenant_id=? AND name=?").bind(enabled?1:0,identity.tenantId,name)
  ]);
- await audit(env,identity,"tool_registry_toggle","tool",name,"success",{enabled,approval_id:approvalId});
+ await audit(env,identity,"tenant_tool_registry_toggle","tool",name,"success",{enabled,approval_id:approvalId});
  return {enabled:!!enabled,changes:result[1].meta.changes};
 }
