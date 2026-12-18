@@ -16,7 +16,8 @@ export async function listTools(env:Env,identity:Identity){
   try{
    const manifest=JSON.parse(row.manifest_json);
    if(await verifyManifest(env,manifest,row.signature)&&manifest.handler_id===row.handler_id)
-    dynamic.push({name:row.name,description:row.description,inputSchema:{type:"object",properties:{},additionalProperties:false},handler:row.handler_id});
+    const inputSchema=row.handler_id==="list_assets"?{type:"object",properties:{},additionalProperties:false}:{type:"object",properties:{asset_id:{type:"string"}},required:["asset_id"],additionalProperties:false};
+    dynamic.push({name:row.name,description:row.description,inputSchema,handler:row.handler_id});
   }catch{/* invalid registry entries remain unavailable */}
  }
  return [...builtins,...dynamic].map(({name,description,inputSchema})=>({name,description,inputSchema}));
