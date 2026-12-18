@@ -4,19 +4,19 @@ export interface ToolManifest {name:string;version:string;description:string;ris
 const allowedHandlers=new Set(["list_assets","get_headers","list_findings"]);
 function decodeBase64(value:string){const binary=atob(value);return Uint8Array.from(binary,c=>c.charCodeAt(0));}
 export async function verifyManifest(env:Env,manifest:ToolManifest,signature:string){
- if(!env.TOOL_REGISTRY_PUBLIC_KEY||!signature||!allowedHandlers.has(manifest.handler_id))return false;
+ if(!manifest||typeof manifest!=="object"||!env.TOOL_REGISTRY_PUBLIC_KEY||!signature||!allowedHandlers.has(manifest.handler_id))return false;
  try{
   const key=await crypto.subtle.importKey("raw",decodeBase64(env.TOOL_REGISTRY_PUBLIC_KEY),{name:"Ed25519"},false,["verify"]);
   return await crypto.subtle.verify({name:"Ed25519"},key,decodeBase64(signature),new TextEncoder().encode(JSON.stringify(manifest)));
  }catch{return false;}
 }
 export async function registerSignedTool(env:Env,identity:Identity,manifest:ToolManifest,signature:string){
- if(!await verifyManifest(env,manifest,signature))throw new Error("invalid_tool_signature_or_handler");
+ if(!manifest||typeof manifest!=="object"||typeof manifest.name!=="string"||typeof manifest.version!=="string"||
+ typeof manifest.description!=="string"||!/^dutuna_ext_[a-z0-9_]{1,48}$/.test(manifest.name.trim())||
+ !manifest.version||manifest.description.length>500||!["read_only","low","medium","high"].includes(manifest.risk_level)||
+ !allowedHandlers.has(manifest.handler_id))throw new Error("invalid_tool_manifest");
+ if(!await verifyManifest(env,manifest,signature))throw new Error("invalid_tool_signature");
  const name=manifest.name.trim();
- if(!manifest||!/^dutuna_ext_[a-z0-9_]{1,48}$/.test(name)||typeof manifest.version!=="string"||!manifest.version||
- typeof manifest.description!=="string"||manifest.description.length>500||
- !["read_only","low","medium","high"].includes(manifest.risk_level)||!allowedHandlers.has(manifest.handler_id))
-  throw new Error("invalid_tool_manifest");
  await env.DB.prepare(`INSERT INTO tenant_tool_registry(tenant_id,name,version,description,risk_level,enabled,requires_approval,manifest_json,signature,key_id,handler_id,updated_at)
  VALUES(?,?,?,?,?,0,1,?,?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'))
  ON CONFLICT(tenant_id,name) DO UPDATE SET version=excluded.version,description=excluded.description,risk_level=excluded.risk_level,
