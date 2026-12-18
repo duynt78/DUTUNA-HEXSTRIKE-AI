@@ -12,7 +12,7 @@ export async function handleMcp(request:Request,env:Env,identity:Identity){
  if(rpc.method==="initialize")return response(id,{protocolVersion:rpc.params?.protocolVersion||"2025-03-26",capabilities:{tools:{}},serverInfo:{name:"dutuna-hexstrike-ai",version:"0.2.0"}});
  if(rpc.method==="notifications/initialized")return new Response(null,{status:202});
  if(rpc.method==="ping")return response(id,{});
- if(rpc.method==="tools/list")return response(id,{tools:await listTools(env)});
+ if(rpc.method==="tools/list")return response(id,{tools:await listTools(env,identity)});
  if(rpc.method==="tools/call"){
   const name=String(rpc.params?.name||"");
   try{const result=await callTool(env,identity,name,(rpc.params?.arguments||{}) as Record<string,unknown>);return response(id,{content:[{type:"text",text:JSON.stringify(result)}],isError:false});}
