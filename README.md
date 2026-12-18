@@ -38,7 +38,7 @@ Dedicated D1: dutuna-hexstrike-ai-db
 ### V1 — Security Core
 - Cloudflare Access JWT validation.
 - Roles: admin, analyst, viewer.
-- Asset registration, manual admin verification and fail-closed scope.
+- Asset registration with a per-asset DNS TXT ownership challenge; admin verification is fail-closed.
 - Tenant-aware audit records.
 - MCP read-only tools and safe header inspection.
 - Health endpoint: `GET /api/health`.
@@ -103,7 +103,7 @@ npx wrangler deploy --dry-run
 
 1. Create a dedicated D1 named `dutuna-hexstrike-ai-db` in the same Cloudflare account. Use the APAC location hint where available.
 2. Replace `REPLACE_WITH_NEW_D1_DATABASE_ID` in `wrangler.toml` with that database UUID.
-3. Create a Cloudflare Access self-hosted application for the final hostname and an allow policy for the operator/admin email addresses.
+3. Enable Cloudflare Zero Trust / Access for the account in the dashboard. After deployment, open the new Worker > Settings > Domains & Routes and enable Cloudflare Access for its `workers.dev` URL; restrict the allow policy to the operator/admin email addresses.
 4. Set `CF_ACCESS_TEAM_DOMAIN` and the application's `CF_ACCESS_AUD` in `wrangler.toml`. Set `BOOTSTRAP_ADMIN_EMAIL` to the exact initial administrator email.
 5. Run `npx wrangler d1 migrations apply DB --remote` from this repository.
 6. Set the Ed25519 public key using `npx wrangler secret put TOOL_REGISTRY_PUBLIC_KEY`. Optionally set `TOOL_REGISTRY_KEY_ID`.
@@ -126,6 +126,6 @@ GitHub Actions runs `npm install`, TypeScript typecheck and Vitest on pushes and
 ## Important limitations
 
 - The current V2 fallback is deterministic evidence triage, not a generative model.
-- Asset verification is an admin governance action. Before public production use, add a domain-ownership challenge (DNS TXT or HTTP well-known token) before allowing verification.
+- Asset verification requires a DNS TXT proof at `_dutuna-verify.<hostname>`; the UI shows the exact record name and token. Admin verification checks the public DNS answer before setting `verified`.
 - MCP transport is a minimal JSON-RPC implementation; validate protocol compatibility with the intended MCP client before production use.
 - Reports are generated from stored evidence and the bounded header check, not from a full vulnerability scanner.
