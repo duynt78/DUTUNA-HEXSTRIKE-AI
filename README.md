@@ -107,11 +107,11 @@ npx wrangler deploy --dry-run
 4. Set `CF_ACCESS_TEAM_DOMAIN` and the application's `CF_ACCESS_AUD` in `wrangler.toml`. Set `BOOTSTRAP_ADMIN_EMAIL` to the exact initial administrator email.
 5. Run `npx wrangler d1 migrations apply DB --remote` from this repository.
 6. Set the Ed25519 public key using `npx wrangler secret put TOOL_REGISTRY_PUBLIC_KEY`. Optionally set `TOOL_REGISTRY_KEY_ID`.
-7. Deploy with `npx wrangler deploy`.
+7. Add GitHub Actions secrets `CLOUDFLARE_API_TOKEN` (Workers Scripts Edit + D1 Edit) and `CLOUDFLARE_ACCOUNT_ID`, then run the manual **Deploy dedicated Worker** workflow or deploy with `npx wrangler deploy`.
 8. Sign in through Cloudflare Access, confirm the bootstrap admin role, then remove `BOOTSTRAP_ADMIN_EMAIL` from Worker vars and deploy again.
 9. Invite analyst/viewer accounts from the Members panel.
 
-### AI model activation (optional, not enabled by default)
+### Ed25519 tool signing (V3)\n\nRun `npm run tool:keygen` on a trusted offline machine. Store only `public_key_raw_base64` in the Worker secret `TOOL_REGISTRY_PUBLIC_KEY`; keep `private_key_pkcs8_base64` offline. Create a manifest JSON with fields in this exact order: `name`, `version`, `description`, `risk_level`, `handler_id`. Sign it with `DUTUNA_TOOL_PRIVATE_KEY_PKCS8=<private-key> npm run tool:sign -- manifest.json`. Submit the resulting manifest and signature to the admin registry endpoint.\n\n### AI model activation (optional, not enabled by default)
 
 To enable model-backed triage, first review current Workers AI availability and account limits. Only after approving that usage, add the Workers AI binding `AI` and an explicit `AI_MODEL` variable. Until then the product uses `rules-v1`, and its UI reports that the model is not configured.
 
