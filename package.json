@@ -9,7 +9,9 @@
     "db:local": "wrangler d1 migrations apply DB --local",
     "db:remote": "wrangler d1 migrations apply DB --remote",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "tool:keygen": "node scripts/generate-tool-keypair.mjs",
+    "tool:sign": "node scripts/sign-tool-manifest.mjs"
   },
   "dependencies": {
     "jose": "^6.1.0"

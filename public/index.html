@@ -8,16 +8,16 @@
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<header class="top"><div class="brand"><span class="mark">D</span><div><b>DUTUNA</b><small>HEXSTRIKE AI · SECURITY CENTER</small></div></div><span id="connection" class="pill">Đang kết nối…</span></header>
+<header class="top"><div class="brand"><span class="mark">D</span><div><b>DUTUNA</b><small>HEXSTRIKE AI · SECURITY CENTER</small></div></div><div class="top-actions"><select id="tenantSelect" aria-label="Workspace"></select><span id="connection" class="pill">Đang kết nối…</span></div></header>
 <main>
 <section class="hero"><div><p class="eyebrow">SECURITY INTELLIGENCE PLATFORM</p><h1>Kiểm soát bảo mật.<br><em>Chủ động và an toàn.</em></h1><p class="sub">AI hỗ trợ phân tích, mọi hành động đều qua chính sách và quyền được cấp.</p></div><div class="shield">⬡</div></section>
-<nav class="tabs" aria-label="Điều hướng"><button class="tab active" data-tab="overview">Tổng quan</button><button class="tab" data-tab="assets">Tài sản</button><button class="tab" data-tab="findings">Phát hiện</button><button class="tab" data-tab="governance">Quản trị</button></nav>
+<nav class="tabs" aria-label="Điều hướng"><button class="tab active" data-tab="overview">Tổng quan</button><button class="tab" data-tab="assets">Tài sản</button><button class="tab" data-tab="findings">Phát hiện</button><button class="tab" data-tab="governance">Quản trị</button><button class="tab" data-tab="agents">AI & Agents</button><button class="tab" data-tab="reports">Báo cáo</button><button class="tab" data-tab="approvals">Phê duyệt</button><button class="tab" data-tab="members">Thành viên</button></nav>
 <section id="overview" class="panel active">
 <div class="section-head"><div><p class="eyebrow">CONTROL PLANE</p><h2>Tổng quan hệ thống</h2></div><button class="btn secondary" id="refresh">Làm mới</button></div>
 <div class="cards"><article class="metric"><span>Tài sản</span><b id="assetCount">—</b><small>Đã đăng ký</small></article><article class="metric"><span>Phát hiện</span><b id="findingCount">—</b><small>Đã ghi nhận</small></article><article class="metric"><span>Trạng thái</span><b class="good">Protected</b><small>Policy fail-closed</small></article></div>
 <div class="notice"><b>Chế độ an toàn đang bật</b><p>Không có thực thi lệnh tùy ý. Tài sản mới ở trạng thái chờ xác minh; công cụ chỉ đọc được tài sản đã xác minh.</p></div>
 <div class="section-head"><div><p class="eyebrow">ROADMAP</p><h2>Tiến độ V1 – V4</h2></div></div>
-<div class="roadmap"><div><span>V1</span><b>Security Core</b><small>Identity · RBAC · D1 · MCP</small><i class="done"></i></div><div><span>V2</span><b>AI Analyst</b><small>Phân tích bằng chứng, báo cáo</small><i></i></div><div><span>V3</span><b>Tool Ecosystem</b><small>Registry · Sandbox adapter</small><i></i></div><div><span>V4</span><b>Multi-Agent</b><small>Workflow · Governance</small><i></i></div></div>
+<div class="roadmap"><div><span>V1</span><b>Security Core</b><small>Access · RBAC · D1 · MCP</small><i class="done"></i></div><div><span>V2</span><b>AI Analyst</b><small>Evidence triage · reports</small><i></i></div><div><span>V3</span><b>Tool Governance</b><small>Ed25519 · approvals</small><i></i></div><div><span>V4</span><b>Multi-Agent</b><small>Tenants · teams · reports</small><i></i></div></div>
 </section>
 <section id="assets" class="panel">
 <div class="section-head"><div><p class="eyebrow">AUTHORIZED SCOPE</p><h2>Tài sản được quản lý</h2></div></div>
@@ -30,8 +30,26 @@
 <section id="governance" class="panel">
 <div class="section-head"><div><p class="eyebrow">IDENTITY & POLICY</p><h2>Quản trị và kiểm soát</h2></div></div>
 <div class="policy-grid"><article><b>Authentication</b><p>Cloudflare Access JWT</p><small>Issuer + Audience verification</small></article><article><b>Authorization</b><p>RBAC: Admin / Analyst / Viewer</p><small>Least privilege</small></article><article><b>Scope Policy</b><p>Verified assets only</p><small>Fail closed</small></article><article><b>Execution</b><p>Disabled by default</p><small>No arbitrary shell/Python</small></article><article><b>Audit</b><p>Append-only event records</p><small>Identity · Action · Outcome</small></article><article><b>MCP</b><p>Read-only tools</p><small>Authenticated JSON-RPC</small></article></div>
-<div class="notice"><b>Thông tin phiên</b><p id="identity">Đang xác thực…</p></div>
+<div class="notice"><b>Thông tin phiên</b><p id="identity">Đang xác thực…</p></div><div class="section-head"><div><p class="eyebrow">V3 · SIGNED TOOL REGISTRY</p><h2>Danh mục công cụ đã ký</h2></div></div><div id="toolList" class="list"><div class="empty">Đang tải danh mục…</div></div>
 </section>
-<footer><span>DUTUNA HEXSTRIKE AI · V1 FOUNDATION</span><span>Security-first · Mobile-ready</span></footer>
+<section id="agents" class="panel">
+<div class="section-head"><div><p class="eyebrow">V2 · V4 ORCHESTRATION</p><h2>AI phân tích & Multi-Agent</h2></div><span class="status">Không thực thi lệnh</span></div>
+<div class="form"><label for="agentAsset">Tài sản đã xác minh</label><select id="agentAsset"><option value="">Chọn tài sản</option></select><button class="btn" id="runAgents" type="button">Chạy quy trình phân tích</button><small id="aiMode">Chế độ phân tích sẽ hiển thị rõ engine đang được cấu hình. AI chỉ phân tích bằng chứng đã lưu.</small></div>
+<div id="agentRuns" class="list"><div class="empty">Chưa có lần chạy Agent.</div></div>
+</section>
+<section id="reports" class="panel">
+<div class="section-head"><div><p class="eyebrow">V2 · REPORTING</p><h2>Báo cáo bảo mật</h2></div><button class="btn secondary" id="refreshReports">Làm mới</button></div>
+<div id="reportList" class="list"><div class="empty">Đang tải báo cáo…</div></div><pre id="reportDetail" class="report-detail" hidden></pre>
+</section>
+<section id="approvals" class="panel">
+<div class="section-head"><div><p class="eyebrow">V3 · HUMAN GOVERNANCE</p><h2>Yêu cầu phê duyệt</h2></div><button class="btn secondary" id="refreshApprovals">Làm mới</button></div>
+<div id="approvalList" class="list"><div class="empty">Đang tải yêu cầu…</div></div>
+</section>
+<section id="members" class="panel">
+<div class="section-head"><div><p class="eyebrow">V4 · TENANT GOVERNANCE</p><h2>Thành viên workspace</h2></div><button class="btn secondary" id="refreshMembers">Làm mới</button></div>
+<form id="memberForm" class="form"><label for="memberEmail">Mời thành viên bằng email</label><input id="memberEmail" type="email" placeholder="user@example.com" required><label for="memberRole">Vai trò</label><select id="memberRole"><option value="viewer">Viewer</option><option value="analyst">Analyst</option><option value="admin">Admin</option></select><button class="btn" type="submit">Thêm thành viên</button><small>Thành viên đăng nhập bằng Cloudflare Access với đúng email được mời.</small></form>
+<div id="memberList" class="list"><div class="empty">Đang tải thành viên…</div></div><form id="tenantForm" class="form"><label for="tenantName">Tạo workspace mới</label><input id="tenantName" placeholder="Tên workspace" required><label for="tenantSlug">Mã workspace (slug)</label><input id="tenantSlug" placeholder="ten-workspace" pattern="[a-z0-9][a-z0-9-]{1,40}" required><button class="btn" type="submit">Tạo workspace</button></form>
+</section>
+<footer><span>DUTUNA HEXSTRIKE AI · V1–V4 PLATFORM</span><span>Security-first · Mobile-ready</span></footer>
 </main><div id="toast" role="status" aria-live="polite"></div><script src="/app.js" defer></script>
 </body></html>
