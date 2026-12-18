@@ -16,3 +16,6 @@
 .item-actions{display:flex;gap:7px;flex-wrap:wrap}
 .item-main{min-width:0;flex:1}
 @media(max-width:650px){.item{align-items:flex-start;flex-wrap:wrap}.item-actions{width:100%;justify-content:flex-start}.report-detail{font-size:11px}}
+
+.inputrow select,.form select,.form input[type=email]{width:100%;background:#081810;color:var(--text);border:1px solid #365441;border-radius:10px;padding:12px;font:inherit;margin:5px 0}
+.item-main small{display:block;overflow-wrap:anywhere}
