@@ -8,8 +8,8 @@ const builtins=[
  {name:"dutuna_get_asset_security_headers",description:"Read response security headers from a verified HTTPS asset. Read-only; redirects are not followed.",inputSchema:{type:"object",properties:{asset_id:{type:"string"}},required:["asset_id"],additionalProperties:false},handler:"get_headers"},
  {name:"dutuna_list_findings",description:"List recorded findings for a verified asset visible to the authenticated user.",inputSchema:{type:"object",properties:{asset_id:{type:"string"}},required:["asset_id"],additionalProperties:false},handler:"list_findings"}
 ];
-export async function listTools(env:Env){
- const rows=await env.DB.prepare("SELECT name,version,description,risk_level,enabled,manifest_json,signature,handler_id FROM tool_registry WHERE enabled=1 AND risk_level='read_only'").all<{name:string;version:string;description:string;risk_level:string;enabled:number;manifest_json:string;signature:string;handler_id:string}>();
+export async function listTools(env:Env,identity:Identity){
+ const rows=await env.DB.prepare("SELECT name,version,description,risk_level,enabled,manifest_json,signature,handler_id FROM tenant_tool_registry WHERE tenant_id=? AND enabled=1 AND risk_level='read_only'").bind(identity.tenantId).all<{name:string;version:string;description:string;risk_level:string;enabled:number;manifest_json:string;signature:string;handler_id:string}>();
  const dynamic=[];
  for(const row of rows.results){
   if(!row.manifest_json||!row.signature)continue;
@@ -24,7 +24,7 @@ export async function listTools(env:Env){
 export async function callTool(env:Env,identity:Identity,name:string,args:Record<string,unknown>={}){
  let handler=builtins.find(t=>t.name===name)?.handler;
  if(!handler){
-  const row=await env.DB.prepare("SELECT name,manifest_json,signature,handler_id,risk_level,enabled FROM tool_registry WHERE name=?").bind(name)
+  const row=await env.DB.prepare("SELECT name,manifest_json,signature,handler_id,risk_level,enabled FROM tenant_tool_registry WHERE tenant_id=? AND name=?").bind(name)
    .first<{name:string;manifest_json:string;signature:string;handler_id:string;risk_level:string;enabled:number}>();
   if(!row||row.enabled!==1||row.risk_level!=="read_only"||!row.manifest_json||!row.signature)throw new Error("tool_not_available");
   const manifest=JSON.parse(row.manifest_json);
