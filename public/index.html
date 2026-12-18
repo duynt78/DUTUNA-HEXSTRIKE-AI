@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<header class="top"><div class="brand"><span class="mark">D</span><div><b>DUTUNA</b><small>HEXSTRIKE AI · SECURITY CENTER</small></div></div><span id="connection" class="pill">Đang kết nối…</span></header>
+<header class="top"><div class="brand"><span class="mark">D</span><div><b>DUTUNA</b><small>HEXSTRIKE AI · SECURITY CENTER</small></div></div><div class="top-actions"><select id="tenantSelect" aria-label="Workspace"></select><span id="connection" class="pill">Đang kết nối…</span></div></header>
 <main>
 <section class="hero"><div><p class="eyebrow">SECURITY INTELLIGENCE PLATFORM</p><h1>Kiểm soát bảo mật.<br><em>Chủ động và an toàn.</em></h1><p class="sub">AI hỗ trợ phân tích, mọi hành động đều qua chính sách và quyền được cấp.</p></div><div class="shield">⬡</div></section>
 <nav class="tabs" aria-label="Điều hướng"><button class="tab active" data-tab="overview">Tổng quan</button><button class="tab" data-tab="assets">Tài sản</button><button class="tab" data-tab="findings">Phát hiện</button><button class="tab" data-tab="governance">Quản trị</button><button class="tab" data-tab="agents">AI & Agents</button><button class="tab" data-tab="reports">Báo cáo</button><button class="tab" data-tab="approvals">Phê duyệt</button><button class="tab" data-tab="members">Thành viên</button></nav>
@@ -48,7 +48,7 @@
 <section id="members" class="panel">
 <div class="section-head"><div><p class="eyebrow">V4 · TENANT GOVERNANCE</p><h2>Thành viên workspace</h2></div><button class="btn secondary" id="refreshMembers">Làm mới</button></div>
 <form id="memberForm" class="form"><label for="memberEmail">Mời thành viên bằng email</label><input id="memberEmail" type="email" placeholder="user@example.com" required><label for="memberRole">Vai trò</label><select id="memberRole"><option value="viewer">Viewer</option><option value="analyst">Analyst</option><option value="admin">Admin</option></select><button class="btn" type="submit">Thêm thành viên</button><small>Thành viên đăng nhập bằng Cloudflare Access với đúng email được mời.</small></form>
-<div id="memberList" class="list"><div class="empty">Đang tải thành viên…</div></div>
+<div id="memberList" class="list"><div class="empty">Đang tải thành viên…</div></div><form id="tenantForm" class="form"><label for="tenantName">Tạo workspace mới</label><input id="tenantName" placeholder="Tên workspace" required><label for="tenantSlug">Mã workspace (slug)</label><input id="tenantSlug" placeholder="ten-workspace" pattern="[a-z0-9][a-z0-9-]{1,40}" required><button class="btn" type="submit">Tạo workspace</button></form>
 </section>
 <footer><span>DUTUNA HEXSTRIKE AI · V1–V4 PLATFORM</span><span>Security-first · Mobile-ready</span></footer>
 </main><div id="toast" role="status" aria-live="polite"></div><script src="/app.js" defer></script>
