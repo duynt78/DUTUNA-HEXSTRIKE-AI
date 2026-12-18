@@ -13,14 +13,14 @@ export async function authenticate(request:Request,env:Env):Promise<Identity|Res
   const {payload}=await jwtVerify(token,jwksCache,{issuer,audience:env.CF_ACCESS_AUD});
   const email=String(payload.email||"").trim().toLowerCase(),sub=String(payload.sub||"");
   if(!email||!sub)return json({error:"invalid_identity"},401);
+  await env.DB.prepare("INSERT OR IGNORE INTO tenants(id,name,slug) VALUES('default','DUTUNA Workspace','default')").run();
   let user=await env.DB.prepare("SELECT id,email,role,active FROM users WHERE email=?").bind(email).first<{id:string;email:string;role:Role;active:number}>();
   if(!user&&env.BOOTSTRAP_ADMIN_EMAIL&&email===env.BOOTSTRAP_ADMIN_EMAIL.trim().toLowerCase()){
    await env.DB.prepare("INSERT OR IGNORE INTO users(id,email,role,active) VALUES(?,?,?,1)").bind(crypto.randomUUID(),email,"admin").run();
    user=await env.DB.prepare("SELECT id,email,role,active FROM users WHERE email=?").bind(email).first<{id:string;email:string;role:Role;active:number}>();
+   if(user)await env.DB.prepare("INSERT OR IGNORE INTO tenant_memberships(tenant_id,user_id,role,active) VALUES('default',?,'admin',1)").bind(user.id).run();
   }
   if(!user||user.active!==1)return json({error:"user_not_authorized"},403);
-  await env.DB.prepare("INSERT OR IGNORE INTO tenants(id,name,slug) VALUES('default','DUTUNA Workspace','default')").run();
-  await env.DB.prepare("INSERT OR IGNORE INTO tenant_memberships(tenant_id,user_id,role,active) VALUES('default',?,?,?)").bind(user.id,user.role,user.active).run();
   const tenantId=request.headers.get("X-DUTUNA-TENANT")?.trim()||"default";
   const membership=await env.DB.prepare("SELECT role,active FROM tenant_memberships WHERE tenant_id=? AND user_id=?").bind(tenantId,user.id).first<{role:Role;active:number}>();
   if(!membership||membership.active!==1)return json({error:"tenant_access_denied"},403);
