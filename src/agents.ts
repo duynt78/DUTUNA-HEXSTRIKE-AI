@@ -7,15 +7,15 @@ export async function runAgentPipeline(env:Env,identity:Identity,assetId:string)
  const runId=crypto.randomUUID();
  await env.DB.prepare("INSERT INTO agent_runs(id,tenant_id,asset_id,status,initiated_by) VALUES(?,?,?,'running',?)")
  .bind(runId,identity.tenantId,assetId,identity.userId).run();
- const step=async(name:string,output:unknown)=>env.DB.prepare("INSERT INTO agent_steps(id,run_id,tenant_id,agent_name,status,output_json) VALUES(?,?,?,?,'completed',?)")
- .bind(crypto.randomUUID(),runId,identity.tenantId,name,JSON.stringify(output)).run();
+ const step=async(name:string,output:unknown,status:"completed"|"failed"|"skipped"="completed")=>env.DB.prepare("INSERT INTO agent_steps(id,run_id,tenant_id,agent_name,status,output_json) VALUES(?,?,?,?,?,?)")
+ .bind(crypto.randomUUID(),runId,identity.tenantId,name,status,JSON.stringify(output)).run();
  try{
   await step("scope-agent",{asset_id:assetId,hostname:asset.hostname,scope:"verified_https_asset"});
   // One explicitly requested, read-only HTTPS GET. No crawling, redirects, ports or payloads.
   try{
    const response=await fetch(`https://${asset.hostname}/`,{method:"GET",redirect:"manual",headers:{"User-Agent":"DUTUNA-Authorized-Header-Audit/1.0"},signal:AbortSignal.timeout(7000)});
    if(response.status>=300&&response.status<400){
-    await step("header-audit-agent",{status:"skipped",reason:"redirect_not_followed",http_status:response.status});
+    await step("header-audit-agent",{status:"skipped",reason:"redirect_not_followed",http_status:response.status},"skipped");
    }else{
     const checks=[["content-security-policy","Content-Security-Policy","medium"],["strict-transport-security","Strict-Transport-Security","low"],["x-content-type-options","X-Content-Type-Options","low"],["x-frame-options","X-Frame-Options","low"],["referrer-policy","Referrer-Policy","low"],["permissions-policy","Permissions-Policy","info"]] as const;
     const missing=[];
@@ -30,7 +30,7 @@ export async function runAgentPipeline(env:Env,identity:Identity,assetId:string)
     }
     await step("header-audit-agent",{status:"completed",method:"single_https_get",http_status:response.status,missing_headers:missing,redirects_followed:0});
    }
-  }catch(error){await step("header-audit-agent",{status:"failed",reason:error instanceof Error?error.message:"network_error"});}
+  }catch(error){await step("header-audit-agent",{status:"failed",reason:error instanceof Error?error.message:"network_error"},"failed");}
   const findings=await env.DB.prepare("SELECT id,title,description,severity,evidence_json FROM findings WHERE asset_id=? AND tenant_id=? ORDER BY created_at DESC LIMIT 100")
    .bind(assetId,identity.tenantId).all<{id:string;title:string;description:string;severity:string;evidence_json:string}>();
   const analyses=[];
