@@ -17,6 +17,11 @@ async function api(request:Request,env:Env,identity:Identity){
   const tenant=await env.DB.prepare("SELECT id,name,slug,created_at FROM tenants WHERE id=?").bind(identity.tenantId).first();
   return json({tenant});
  }
+ if(path==="/api/tenants"&&method==="GET"){
+  const rows=await env.DB.prepare("SELECT t.id,t.name,t.slug,m.role FROM tenant_memberships m JOIN tenants t ON t.id=m.tenant_id WHERE m.user_id=? AND m.active=1 ORDER BY t.name")
+   .bind(identity.userId).all();
+  return json({tenants:rows.results});
+ }
  if(path==="/api/capabilities"&&method==="GET")return json({ai_enabled:!!(env.AI&&env.AI_MODEL),ai_model:env.AI&&env.AI_MODEL?env.AI_MODEL:null,tool_signing_configured:!!env.TOOL_REGISTRY_PUBLIC_KEY,agents_enabled:true,active_scanning:false,command_execution:false});
  if(path==="/api/tools"&&method==="GET")return json({tools:await listRegistry(env,identity),public_key_configured:!!env.TOOL_REGISTRY_PUBLIC_KEY});
  if(path==="/api/assets"&&method==="GET"){
