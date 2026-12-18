@@ -19,3 +19,7 @@
 
 .inputrow select,.form select,.form input[type=email]{width:100%;background:#081810;color:var(--text);border:1px solid #365441;border-radius:10px;padding:12px;font:inherit;margin:5px 0}
 .item-main small{display:block;overflow-wrap:anywhere}
+
+.top-actions{display:flex;align-items:center;gap:8px}
+.top-actions select{max-width:190px;min-width:110px;background:#10251c;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px;font:inherit;font-size:11px}
+@media(max-width:520px){.top-actions{gap:5px}.top-actions select{max-width:130px;min-width:95px;padding:6px;font-size:10px}.pill{font-size:9px;padding:5px 7px}}
