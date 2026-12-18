@@ -19,11 +19,11 @@ CREATE TABLE IF NOT EXISTS tenant_memberships (
 INSERT OR IGNORE INTO tenant_memberships(tenant_id,user_id,role,active)
   SELECT 'default',id,role,active FROM users;
 
-ALTER TABLE assets ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default' REFERENCES tenants(id);
-ALTER TABLE approvals ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default' REFERENCES tenants(id);
-ALTER TABLE jobs ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default' REFERENCES tenants(id);
-ALTER TABLE findings ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default' REFERENCES tenants(id);
-ALTER TABLE audit_events ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default' REFERENCES tenants(id);
+ALTER TABLE assets ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default';
+ALTER TABLE approvals ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default';
+ALTER TABLE jobs ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default';
+ALTER TABLE findings ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default';
+ALTER TABLE audit_events ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default';
 
 ALTER TABLE tool_registry ADD COLUMN manifest_json TEXT;
 ALTER TABLE tool_registry ADD COLUMN signature TEXT;
