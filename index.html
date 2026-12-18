@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102c24"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>DUTUNA HEXSTRIKE AI</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="top"><div class="brand"><span class="mark">D</span><div><b>DUTUNA</b><small>HEXSTRIKE AI · SECURITY CENTER</small></div></div><span id="connection" class="pill">Đang kết nối…</span></header>
+<main>
+<section class="hero"><div><p class="eyebrow">SECURITY INTELLIGENCE PLATFORM</p><h1>Kiểm soát bảo mật.<br><em>Chủ động và an toàn.</em></h1><p class="sub">AI hỗ trợ phân tích, mọi hành động đều qua chính sách và quyền được cấp.</p></div><div class="shield">⬡</div></section>
+<nav class="tabs" aria-label="Điều hướng"><button class="tab active" data-tab="overview">Tổng quan</button><button class="tab" data-tab="assets">Tài sản</button><button class="tab" data-tab="findings">Phát hiện</button><button class="tab" data-tab="governance">Quản trị</button></nav>
+<section id="overview" class="panel active">
+<div class="section-head"><div><p class="eyebrow">CONTROL PLANE</p><h2>Tổng quan hệ thống</h2></div><button class="btn secondary" id="refresh">Làm mới</button></div>
+<div class="cards"><article class="metric"><span>Tài sản</span><b id="assetCount">—</b><small>Đã đăng ký</small></article><article class="metric"><span>Phát hiện</span><b id="findingCount">—</b><small>Đã ghi nhận</small></article><article class="metric"><span>Trạng thái</span><b class="good">Protected</b><small>Policy fail-closed</small></article></div>
+<div class="notice"><b>Chế độ an toàn đang bật</b><p>Không có thực thi lệnh tùy ý. Tài sản mới ở trạng thái chờ xác minh; công cụ chỉ đọc được tài sản đã xác minh.</p></div>
+<div class="section-head"><div><p class="eyebrow">ROADMAP</p><h2>Tiến độ V1 – V4</h2></div></div>
+<div class="roadmap"><div><span>V1</span><b>Security Core</b><small>Identity · RBAC · D1 · MCP</small><i class="done"></i></div><div><span>V2</span><b>AI Analyst</b><small>Phân tích bằng chứng, báo cáo</small><i></i></div><div><span>V3</span><b>Tool Ecosystem</b><small>Registry · Sandbox adapter</small><i></i></div><div><span>V4</span><b>Multi-Agent</b><small>Workflow · Governance</small><i></i></div></div>
+</section>
+<section id="assets" class="panel">
+<div class="section-head"><div><p class="eyebrow">AUTHORIZED SCOPE</p><h2>Tài sản được quản lý</h2></div></div>
+<form id="assetForm" class="form"><label for="hostname">Tên miền HTTPS thuộc quyền quản lý</label><div class="inputrow"><input id="hostname" name="hostname" placeholder="example.com" autocomplete="url" required><button class="btn" type="submit">Thêm tài sản</button></div><small>Chỉ nhập tên miền bạn sở hữu hoặc được ủy quyền. Tài sản mới cần admin xác minh.</small></form>
+<div id="assetList" class="list"><div class="empty">Đang tải tài sản…</div></div>
+</section>
+<section id="findings" class="panel">
+<div class="section-head"><div><p class="eyebrow">EVIDENCE REGISTER</p><h2>Kết quả bảo mật</h2></div></div><div id="findingList" class="list"><div class="empty">Đang tải…</div></div>
+</section>
+<section id="governance" class="panel">
+<div class="section-head"><div><p class="eyebrow">IDENTITY & POLICY</p><h2>Quản trị và kiểm soát</h2></div></div>
+<div class="policy-grid"><article><b>Authentication</b><p>Cloudflare Access JWT</p><small>Issuer + Audience verification</small></article><article><b>Authorization</b><p>RBAC: Admin / Analyst / Viewer</p><small>Least privilege</small></article><article><b>Scope Policy</b><p>Verified assets only</p><small>Fail closed</small></article><article><b>Execution</b><p>Disabled by default</p><small>No arbitrary shell/Python</small></article><article><b>Audit</b><p>Append-only event records</p><small>Identity · Action · Outcome</small></article><article><b>MCP</b><p>Read-only tools</p><small>Authenticated JSON-RPC</small></article></div>
+<div class="notice"><b>Thông tin phiên</b><p id="identity">Đang xác thực…</p></div>
+</section>
+<footer><span>DUTUNA HEXSTRIKE AI · V1 FOUNDATION</span><span>Security-first · Mobile-ready</span></footer>
+</main><div id="toast" role="status" aria-live="polite"></div><script src="/app.js" defer></script>
+</body></html>

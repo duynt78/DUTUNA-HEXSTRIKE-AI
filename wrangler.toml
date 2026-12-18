@@ -1,0 +1,26 @@
+name = "dutuna-hexstrike-ai"
+main = "src/index.ts"
+compatibility_date = "2026-12-18"
+workers_dev = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
+
+[vars]
+CF_ACCESS_TEAM_DOMAIN = "REPLACE_WITH_TEAM.cloudflareaccess.com"
+CF_ACCESS_AUD = "REPLACE_WITH_ACCESS_APPLICATION_AUD"
+BOOTSTRAP_ADMIN_EMAIL = "REPLACE_WITH_YOUR_EMAIL"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dutuna-hexstrike-db"
+database_id = "REPLACE_WITH_NEW_D1_DATABASE_ID"
+migrations_dir = "migrations"
