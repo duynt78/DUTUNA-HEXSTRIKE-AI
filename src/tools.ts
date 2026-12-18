@@ -10,14 +10,15 @@ const builtins=[
 ];
 export async function listTools(env:Env,identity:Identity){
  const rows=await env.DB.prepare("SELECT name,version,description,risk_level,enabled,manifest_json,signature,handler_id FROM tenant_tool_registry WHERE tenant_id=? AND enabled=1 AND risk_level='read_only'").bind(identity.tenantId).all<{name:string;version:string;description:string;risk_level:string;enabled:number;manifest_json:string;signature:string;handler_id:string}>();
- const dynamic=[];
+ const dynamic:Array<{name:string;description:string;inputSchema:Record<string,unknown>;handler:string}>=[];
  for(const row of rows.results){
   if(!row.manifest_json||!row.signature)continue;
   try{
    const manifest=JSON.parse(row.manifest_json);
-   if(await verifyManifest(env,manifest,row.signature)&&manifest.handler_id===row.handler_id)
-    const inputSchema=row.handler_id==="list_assets"?{type:"object",properties:{},additionalProperties:false}:{type:"object",properties:{asset_id:{type:"string"}},required:["asset_id"],additionalProperties:false};
+   if(await verifyManifest(env,manifest,row.signature)&&manifest.handler_id===row.handler_id){
+    const inputSchema:Record<string,unknown>=row.handler_id==="list_assets"?{type:"object",properties:{},additionalProperties:false}:{type:"object",properties:{asset_id:{type:"string"}},required:["asset_id"],additionalProperties:false};
     dynamic.push({name:row.name,description:row.description,inputSchema,handler:row.handler_id});
+   }
   }catch{/* invalid registry entries remain unavailable */}
  }
  return [...builtins,...dynamic].map(({name,description,inputSchema})=>({name,description,inputSchema}));
@@ -25,7 +26,7 @@ export async function listTools(env:Env,identity:Identity){
 export async function callTool(env:Env,identity:Identity,name:string,args:Record<string,unknown>={}){
  let handler=builtins.find(t=>t.name===name)?.handler;
  if(!handler){
-  const row=await env.DB.prepare("SELECT name,manifest_json,signature,handler_id,risk_level,enabled FROM tenant_tool_registry WHERE tenant_id=? AND name=?").bind(name)
+  const row=await env.DB.prepare("SELECT name,manifest_json,signature,handler_id,risk_level,enabled FROM tenant_tool_registry WHERE tenant_id=? AND name=?").bind(identity.tenantId,name)
    .first<{name:string;manifest_json:string;signature:string;handler_id:string;risk_level:string;enabled:number}>();
   if(!row||row.enabled!==1||row.risk_level!=="read_only"||!row.manifest_json||!row.signature)throw new Error("tool_not_available");
   const manifest=JSON.parse(row.manifest_json);
