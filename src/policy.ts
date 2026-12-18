@@ -7,7 +7,7 @@ export function normalizeHostname(input:string):string|null{
  try{
   const value=input.trim().toLowerCase();
   if(!value||value.includes("*")||value.includes("@")||value.includes("/")||value.includes("\\")||value.includes(":"))return null;
-  const url=new URL(\`https://\${value}\`);
+  const url=new URL("https://" + value);
   const host=url.hostname.toLowerCase();
   if(url.port||url.username||url.password||!HOST_RE.test(host)||host==="localhost"||host.endsWith(".localhost")||host.endsWith(".local"))return null;
   if(/^[0-9.]+$/.test(host)||host.includes(":"))return null;
