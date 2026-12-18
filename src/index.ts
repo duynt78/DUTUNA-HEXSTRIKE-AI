@@ -91,7 +91,7 @@ async function api(request:Request,env:Env,identity:Identity){
  }
 
  if(path==="/api/approvals"&&method==="GET"){
-  const rows=await env.DB.prepare("SELECT id,requested_by,asset_id,action_type,request_json,status,decided_by,expires_at,created_at,decided_at FROM approvals WHERE tenant_id=? ORDER BY created_at DESC LIMIT 100")
+  const rows=await env.DB.prepare("SELECT id,requested_by,action_type,request_json,status,decided_by,expires_at,created_at,decided_at FROM governance_approvals WHERE tenant_id=? ORDER BY created_at DESC LIMIT 100")
    .bind(identity.tenantId).all();return json({approvals:rows.results});
  }
  if(path==="/api/approvals"&&method==="POST"){
@@ -103,8 +103,8 @@ async function api(request:Request,env:Env,identity:Identity){
   const enabled=requestData?.enabled;
   if(!/^[a-z][a-z0-9_]{2,63}$/.test(name)||typeof enabled!=="boolean")return json({error:"invalid_approval_request"},400);
   const id=uuid(),expiresAt=new Date(Date.now()+24*60*60*1000).toISOString();
-  await env.DB.prepare("INSERT INTO approvals(id,tenant_id,requested_by,asset_id,action_type,request_json,status,expires_at) VALUES(?,?,?,?,'tool.enable',?,'pending',?)")
-   .bind(id,identity.tenantId,identity.userId,"system",JSON.stringify({tool_name:name,enabled}),expiresAt).run();
+  await env.DB.prepare("INSERT INTO governance_approvals(id,tenant_id,requested_by,action_type,request_json,status,expires_at) VALUES(?,?,?,'tool.enable',?,'pending',?)")
+   .bind(id,identity.tenantId,identity.userId,JSON.stringify({tool_name:name,enabled}),expiresAt).run();
   await audit(env,identity,"approval_request","approval",id,"success",{action_type:actionType,tool_name:name,enabled});
   return json({id,status:"pending",expires_at:expiresAt},201);
  }
@@ -113,14 +113,14 @@ async function api(request:Request,env:Env,identity:Identity){
   if(identity.role!=="admin")return json({error:"admin_required"},403);
   const body=await bodyOf(request),decision=body?.decision;
   if(decision!=="approved"&&decision!=="rejected")return json({error:"invalid_decision"},400);
-  const result=await env.DB.prepare("UPDATE approvals SET status=?,decided_by=?,decided_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND tenant_id=? AND status='pending' AND requested_by<>? AND expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')")
+  const result=await env.DB.prepare("UPDATE governance_approvals SET status=?,decided_by=?,decided_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND tenant_id=? AND status='pending' AND requested_by<>? AND expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')")
    .bind(decision,identity.userId,approvalMatch[1],identity.tenantId,identity.userId).run();
   await audit(env,identity,"approval_decision","approval",approvalMatch[1],result.meta.changes?"success":"denied",{decision});
   return json({success:!!result.meta.changes,reason:result.meta.changes?undefined:"approval_not_pending_expired_or_self_approval"});
  }
  if(path==="/api/admin/tools"&&method==="GET"){
   if(identity.role!=="admin")return json({error:"admin_required"},403);
-  return json({tools:await listRegistry(env),public_key_configured:!!env.TOOL_REGISTRY_PUBLIC_KEY});
+  return json({tools:await listRegistry(env,identity),public_key_configured:!!env.TOOL_REGISTRY_PUBLIC_KEY});
  }
  if(path==="/api/admin/tools"&&method==="POST"){
   if(identity.role!=="admin")return json({error:"admin_required"},403);
