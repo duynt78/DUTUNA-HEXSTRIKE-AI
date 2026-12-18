@@ -1,6 +1,7 @@
 const $ = (selector) => document.querySelector(selector);
 let currentUser = null;
 let cachedAssets = [];
+let selectedTenant = localStorage.getItem("dutunaTenant") || "";
 
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) =>
   ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
@@ -10,9 +11,9 @@ const toast = (message) => {
   window.setTimeout(()=>node.classList.remove("show"),2800);
 };
 async function api(path,options={}){
- const response=await fetch(path,{...options,headers:{"content-type":"application/json",...(options.headers||{})},credentials:"same-origin"});
+ const response=await fetch(path,{...options,headers:{"content-type":"application/json",...(selectedTenant?{"X-DUTUNA-TENANT":selectedTenant}:{}),...(options.headers||{})},credentials:"same-origin"});
  let data={};try{data=await response.json();}catch{}
- if(!response.ok)throw new Error(data.error||`HTTP ${response.status}`);
+ if(!response.ok&&response.status===403&&data.error==="tenant_access_denied"&&selectedTenant){selectedTenant="";localStorage.removeItem("dutunaTenant");return api(path,options);}\n if(!response.ok)throw new Error(data.error||`HTTP ${response.status}`);
  return data;
 }
 function showTab(name){
@@ -47,8 +48,8 @@ async function loadApprovals(){
  }).join(""):'<div class="empty">Không có yêu cầu phê duyệt.</div>';}catch(e){$("#approvalList").innerHTML=`<div class="empty">${escapeHtml(e.message)}</div>`;}
 }
 async function loadMembers(){
- if(currentUser?.role!=="admin"){ $("#memberForm").hidden=true; $("#memberList").innerHTML='<div class="empty">Chỉ Admin mới xem được danh sách thành viên.</div>';return;}
- try{$("#memberForm").hidden=false;const data=await api("/api/admin/members");$("#memberList").innerHTML=data.members.map(m=>`<div class="item"><div class="item-main"><b>${escapeHtml(m.email)}</b><small>${escapeHtml(m.role)} · ${m.active?"Active":"Inactive"}</small></div></div>`).join("")||'<div class="empty">Chưa có thành viên.</div>';}catch(e){$("#memberList").innerHTML=`<div class="empty">${escapeHtml(e.message)}</div>`;}
+ if(currentUser?.role!=="admin"){ $("#memberForm").hidden=true; $("#tenantForm").hidden=true; $("#memberList").innerHTML='<div class="empty">Chỉ Admin mới xem được danh sách thành viên.</div>';return;}
+ try{$("#memberForm").hidden=false;$("#tenantForm").hidden=false;const data=await api("/api/admin/members");$("#memberList").innerHTML=data.members.map(m=>`<div class="item"><div class="item-main"><b>${escapeHtml(m.email)}</b><small>${escapeHtml(m.role)} · ${m.active?"Active":"Inactive"}</small></div></div>`).join("")||'<div class="empty">Chưa có thành viên.</div>';}catch(e){$("#memberList").innerHTML=`<div class="empty">${escapeHtml(e.message)}</div>`;}
 }
 async function loadTools(){
  try{const data=await api("/api/tools");$("#toolList").innerHTML=data.tools.length?data.tools.map(t=>{
@@ -58,8 +59,8 @@ async function loadTools(){
 }
 async function load(){
  try{
-  const [me,assets,findings,caps]=await Promise.all([api("/api/me"),api("/api/assets"),api("/api/findings"),api("/api/capabilities")]);
-  currentUser=me;cachedAssets=assets.assets;
+  const [me,assets,findings,caps,tenantData]=await Promise.all([api("/api/me"),api("/api/assets"),api("/api/findings"),api("/api/capabilities"),api("/api/tenants")]);
+  currentUser=me;cachedAssets=assets.assets;\n  if(!selectedTenant){selectedTenant=me.tenant_id;localStorage.setItem("dutunaTenant",selectedTenant);}\n  $("#tenantSelect").innerHTML=tenantData.tenants.map(t=>`<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)} · ${escapeHtml(t.role)}</option>`).join("");\n  $("#tenantSelect").value=me.tenant_id;
   $("#connection").textContent="● Đã xác thực";$("#connection").style.color="var(--green)";
   $("#identity").textContent=`${me.email} · ${me.role} · Workspace: ${me.tenant_id}`;
   $("#assetCount").textContent=assets.assets.length;$("#findingCount").textContent=findings.findings.length;
@@ -99,7 +100,7 @@ $("#toolList").addEventListener("click",async e=>{
  const b=e.target.closest("button[data-request-tool]");if(!b)return;
  try{const enabled=b.dataset.enabled==="true";const r=await api("/api/approvals",{method:"POST",body:JSON.stringify({action_type:"tool.enable",request:{tool_name:b.dataset.requestTool,enabled}})});toast(`Đã gửi yêu cầu phê duyệt ${r.id.slice(0,8)}`);await loadApprovals();}catch(err){toast(err.message);}
 });
-$("#memberForm").addEventListener("submit",async e=>{e.preventDefault();try{const r=await api("/api/admin/members",{method:"POST",body:JSON.stringify({email:$("#memberEmail").value.trim(),role:$("#memberRole").value})});toast(`Đã mời ${r.email} vào workspace.`);$("#memberEmail").value="";await loadMembers();}catch(err){toast(err.message);}});
+ $("#tenantSelect").addEventListener("change",e=>{selectedTenant=e.target.value;localStorage.setItem("dutunaTenant",selectedTenant);load();});\n$("#tenantForm").addEventListener("submit",async e=>{e.preventDefault();try{const r=await api("/api/admin/tenants",{method:"POST",body:JSON.stringify({name:$("#tenantName").value.trim(),slug:$("#tenantSlug").value.trim()})});selectedTenant=r.id;localStorage.setItem("dutunaTenant",selectedTenant);toast("Đã tạo workspace.");await load();}catch(err){toast(err.message);}});\n$("#memberForm").addEventListener("submit",async e=>{e.preventDefault();try{const r=await api("/api/admin/members",{method:"POST",body:JSON.stringify({email:$("#memberEmail").value.trim(),role:$("#memberRole").value})});toast(`Đã mời ${r.email} vào workspace.`);$("#memberEmail").value="";await loadMembers();}catch(err){toast(err.message);}});
 $("#refresh").addEventListener("click",load);
 $("#refreshReports").addEventListener("click",loadReports);
 $("#refreshApprovals").addEventListener("click",loadApprovals);
