@@ -24,10 +24,10 @@ document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>show
 function renderAssets(assets){
  $("#assetList").innerHTML=assets.length?assets.map(a=>{
   const verify=currentUser?.role==="admin"&&a.verification_status==="pending"
-   ?`<div class="item-actions"><button class="btn small" data-asset-id="${escapeHtml(a.id)}" data-decision="verified">Xác minh</button><button class="btn secondary small" data-asset-id="${escapeHtml(a.id)}" data-decision="rejected">Từ chối</button></div>`:"";
+   ?`<div class="item-actions"><button class="btn small" data-asset-id="${escapeHtml(a.id)}" data-decision="verified">Kiểm tra TXT & xác minh</button><button class="btn secondary small" data-asset-id="${escapeHtml(a.id)}" data-decision="rejected">Từ chối</button></div>`:"";
   const run=["admin","analyst"].includes(currentUser?.role)&&a.verification_status==="verified"
    ?`<button class="btn secondary small" data-run-asset="${escapeHtml(a.id)}">Phân tích</button>`:"";
-  return `<div class="item"><div class="item-main"><b>${escapeHtml(a.hostname)}</b><small>${escapeHtml(a.id)}</small></div><span class="status ${escapeHtml(a.verification_status)}">${escapeHtml(a.verification_status)}</span><div class="item-actions">${verify}${run}</div></div>`;
+  return `<div class="item"><div class="item-main"><b>${escapeHtml(a.hostname)}</b><small>${escapeHtml(a.id)}</small>${a.verification_status==="pending"&&a.verification_token?`<small>DNS TXT: _dutuna-verify.${escapeHtml(a.hostname)} = ${escapeHtml(a.verification_token)}</small>`:""}</div><span class="status ${escapeHtml(a.verification_status)}">${escapeHtml(a.verification_status)}</span><div class="item-actions">${verify}${run}</div></div>`;
  }).join(""):'<div class="empty">Chưa có tài sản.</div>';
  $("#agentAsset").innerHTML='<option value="">Chọn tài sản đã xác minh</option>'+assets.filter(a=>a.verification_status==="verified").map(a=>`<option value="${escapeHtml(a.id)}">${escapeHtml(a.hostname)}</option>`).join("");
 }
@@ -72,7 +72,7 @@ async function load(){
 $("#assetForm").addEventListener("submit",async e=>{e.preventDefault();try{const result=await api("/api/assets",{method:"POST",body:JSON.stringify({hostname:$("#hostname").value.trim()})});$("#hostname").value="";toast(`Đã thêm ${result.hostname}; chờ Admin xác minh.`);await load();}catch(err){toast(err.message);}});
 $("#assetList").addEventListener("click",async e=>{
  const verify=e.target.closest("button[data-asset-id][data-decision]");
- if(verify){const decision=verify.dataset.decision;if(!confirm(decision==="verified"?"Xác minh tài sản này?":"Từ chối tài sản này?"))return;verify.disabled=true;try{const r=await api("/api/admin/verify-asset",{method:"POST",body:JSON.stringify({asset_id:verify.dataset.assetId,decision})});if(!r.success)throw new Error("asset_not_updated");toast("Đã cập nhật trạng thái tài sản.");await load();}catch(err){toast(err.message);verify.disabled=false;}return;}
+ if(verify){const decision=verify.dataset.decision;if(!confirm(decision==="verified"?"Xác minh tài sản này?":"Từ chối tài sản này?"))return;verify.disabled=true;try{const r=await api("/api/admin/verify-asset",{method:"POST",body:JSON.stringify({asset_id:verify.dataset.assetId,decision})});if(!r.success)throw new Error("asset_not_updated");toast(decision==="verified"?"Đã xác minh quyền sở hữu qua DNS TXT.":"Đã từ chối tài sản.");await load();}catch(err){toast(err.message);verify.disabled=false;}return;}
  const run=e.target.closest("button[data-run-asset]");if(run){$("#agentAsset").value=run.dataset.runAsset;showTab("agents");await runPipeline();}
 });
 async function runPipeline(){
