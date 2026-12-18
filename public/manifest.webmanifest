@@ -1,0 +1,9 @@
+{
+  "name": "DUTUNA HEXSTRIKE AI",
+  "short_name": "DUTUNA Security",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#081510",
+  "theme_color": "#102c24",
+  "lang": "vi"
+}
