@@ -84,7 +84,7 @@ async function api(request:Request,env:Env,identity:Identity){
   if(!hasRole(identity,"analyst"))return json({error:"analyst_required"},403);
   const body=await bodyOf(request),assetId=String(body?.asset_id||"");
   const asset=await requireVerifiedAsset(env,identity,assetId);if(!asset)return json({error:"asset_not_verified_or_out_of_scope"},403);
-  const rows=await env.DB.prepare("SELECT id,title,description,severity,evidence_json FROM findings WHERE asset_id=? AND tenant_id=? ORDER BY created_at DESC LIMIT 100")
+  const rows=await env.DB.prepare("SELECT id,title,description,severity,evidence_json FROM findings WHERE asset_id=? AND tenant_id=? ORDER BY created_at DESC LIMIT 20")
    .bind(assetId,identity.tenantId).all<{id:string;title:string;description:string;severity:string;evidence_json:string}>();
   const analyses=[];
   for(const f of rows.results){let evidence:Record<string,unknown>={};try{evidence=JSON.parse(f.evidence_json||"{}");}catch{}
