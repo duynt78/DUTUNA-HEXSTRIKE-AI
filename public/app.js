@@ -47,8 +47,8 @@ async function loadApprovals(){
  }).join(""):'<div class="empty">Không có yêu cầu phê duyệt.</div>';}catch(e){$("#approvalList").innerHTML=`<div class="empty">${escapeHtml(e.message)}</div>`;}
 }
 async function loadMembers(){
- if(currentUser?.role!=="admin"){ $("#memberList").innerHTML='<div class="empty">Chỉ Admin mới xem được danh sách thành viên.</div>';return;}
- try{const data=await api("/api/admin/members");$("#memberList").innerHTML=data.members.map(m=>`<div class="item"><div class="item-main"><b>${escapeHtml(m.email)}</b><small>${escapeHtml(m.role)} · ${m.active?"Active":"Inactive"}</small></div></div>`).join("")||'<div class="empty">Chưa có thành viên.</div>';}catch(e){$("#memberList").innerHTML=`<div class="empty">${escapeHtml(e.message)}</div>`;}
+ if(currentUser?.role!=="admin"){ $("#memberForm").hidden=true; $("#memberList").innerHTML='<div class="empty">Chỉ Admin mới xem được danh sách thành viên.</div>';return;}
+ try{$("#memberForm").hidden=false;const data=await api("/api/admin/members");$("#memberList").innerHTML=data.members.map(m=>`<div class="item"><div class="item-main"><b>${escapeHtml(m.email)}</b><small>${escapeHtml(m.role)} · ${m.active?"Active":"Inactive"}</small></div></div>`).join("")||'<div class="empty">Chưa có thành viên.</div>';}catch(e){$("#memberList").innerHTML=`<div class="empty">${escapeHtml(e.message)}</div>`;}
 }
 async function loadTools(){
  try{const data=await api("/api/tools");$("#toolList").innerHTML=data.tools.length?data.tools.map(t=>{
