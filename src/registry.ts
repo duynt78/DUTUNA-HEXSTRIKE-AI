@@ -37,9 +37,10 @@ export async function setToolEnabled(env:Env,identity:Identity,name:string,enabl
  if(!tool||!tool.manifest_json||!tool.signature)throw new Error("signed_tool_not_found");
  if(!await verifyManifest(env,JSON.parse(tool.manifest_json) as ToolManifest,tool.signature))throw new Error("tool_signature_invalid");
  const result=await env.DB.batch([
-  env.DB.prepare("UPDATE governance_approvals SET status='consumed',decided_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND status='approved'").bind(approvalId),
-  env.DB.prepare("UPDATE tenant_tool_registry SET enabled=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE tenant_id=? AND name=?").bind(enabled?1:0,identity.tenantId,name)
+  env.DB.prepare("UPDATE tenant_tool_registry SET enabled=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE tenant_id=? AND name=? AND EXISTS (SELECT 1 FROM governance_approvals WHERE id=? AND tenant_id=? AND status='approved' AND expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now'))").bind(enabled?1:0,identity.tenantId,name,approvalId,identity.tenantId),
+  env.DB.prepare("UPDATE governance_approvals SET status='consumed',decided_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND tenant_id=? AND status='approved'").bind(approvalId,identity.tenantId)
  ]);
+ if(!result[0].meta.changes||!result[1].meta.changes)throw new Error("approval_already_consumed_or_expired");
  await audit(env,identity,"tenant_tool_registry_toggle","tool",name,"success",{enabled,approval_id:approvalId});
- return {enabled:!!enabled,changes:result[1].meta.changes};
+ return {enabled:!!enabled,changes:result[0].meta.changes};
 }
