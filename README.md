@@ -1,88 +1,131 @@
-# DUTUNA HEXSTRIKE AI
+# DUTUNA HEXSTRIKE AI — V1 to V4
 
-Security-first AI security operations platform inspired by HexStrike's agent/tool orchestration model. This is a safe foundation, not a clone of HexStrike.
+A defensive security operations control plane for **assets the operator owns or is explicitly authorized to assess**. Built for Cloudflare Workers + D1 + Cloudflare Access, with a responsive Vietnamese dashboard for iPhone Safari and desktop.
 
-## Included in this starter
-- Cloudflare Worker API with Cloudflare Access JWT verification
-- D1 schema for users, assets, approvals, jobs, findings, tool registry and audit events
-- RBAC (`admin`, `analyst`, `viewer`)
-- Fail-closed asset scope policy
-- MCP-compatible JSON-RPC endpoint with read-only tools
-- Responsive Vietnamese dashboard for iPhone Safari and desktop
-- AI analysis adapter placeholder; no automatic execution
-- Sandbox adapter contract; no arbitrary shell or Python execution
+## Safety model
 
-## Safety defaults
-- No unauthenticated API access.
-- No arbitrary command execution.
-- No network scanning, brute force, exploitation or credential testing.
-- Tools operate only on assets registered and verified in D1.
-- Only HTTPS assets on standard port are accepted.
-- Redirects are not followed by the security-header audit.
-- Any unknown scope, policy or identity is denied.
-- AI can propose; a human must approve any future action that changes a system.
-- The starter does not deploy paid products or enable billing.
+- Cloudflare Access JWT is verified against issuer, audience and the Access JWKS endpoint.
+- Tenant membership and role are checked on every API/MCP request.
+- Every asset is tenant-scoped; non-admins can only access assets they own.
+- Only admin-verified HTTPS hostnames can be used by assessment tools.
+- The agent's network assessment is limited to one HTTPS GET to the verified hostname's home page. Redirects are not followed; there is no crawling, port scan, brute force, exploit, credential test, shell or Python execution.
+- AI output is untrusted advice. It cannot call tools, approve actions or execute remediation.
+- Registry tools are declarative manifests signed with Ed25519. The runtime only accepts a fixed allowlist of built-in read-only handlers; a signature cannot introduce arbitrary code.
+- Tool activation requires an unexpired approval from a different user. Approval is consumed once.
+- Structured audit events are written to D1. Workers logs and traces are enabled.
+- No paid Cloudflare product, custom domain, Workers AI binding or billing subscription is enabled by this repository.
 
 ## Architecture
-Browser/PWA -> Cloudflare Access -> Worker API/MCP -> Policy Engine -> D1
-                                                    -> AI adapter (analysis only)
-                                                    -> future isolated executor (not enabled)
 
-Cloudflare Workers is the control plane. Do not run arbitrary Linux tools inside a Worker.
-If a future executor is required, deploy it separately with a dedicated low-privilege identity,
-network egress restrictions, disposable filesystem, CPU/time quotas and signed one-time jobs.
+```
+iPhone Safari / Desktop
+        |
+Cloudflare Access (login + JWT)
+        |
+Dedicated Worker: dutuna-hexstrike-ai
+        |-- Static Assets (public/)
+        |-- RBAC + tenant policy
+        |-- MCP JSON-RPC (read-only)
+        |-- V2 evidence triage + reports
+        |-- V3 signed registry + approval gates
+        |-- V4 tenant memberships + multi-agent workflow
+        |
+Dedicated D1: dutuna-hexstrike-ai-db
+```
 
-## Setup
-1. Create a NEW GitHub repository, for example `DUTUNA-HEXSTRIKE-AI`.
-2. Create a NEW Cloudflare Worker and NEW D1 database. Do not reuse existing DUTUNA Workers or D1 databases.
-3. Install Node.js LTS and run:
-   ```bash
-   npm install
-   npx wrangler d1 create dutuna-hexstrike-db
-   ```
-4. Put the returned database UUID into `wrangler.toml`.
-5. Configure Cloudflare Access for the Worker hostname. Set the JWT audience and team domain.
-6. Set Worker variables:
-   - `CF_ACCESS_TEAM_DOMAIN` e.g. `your-team.cloudflareaccess.com`
-   - `CF_ACCESS_AUD`
-   - `BOOTSTRAP_ADMIN_EMAIL` (exact email allowed as initial admin)
-7. Apply schema:
-   ```bash
-   npx wrangler d1 migrations apply DB --remote
-   ```
-8. Deploy:
-   ```bash
-   npm run deploy
-   ```
-9. Open the hostname in Safari. Cloudflare Access handles login before the app loads.
+## Version status in this branch
 
-## First admin
-After the first authenticated request by `BOOTSTRAP_ADMIN_EMAIL`, the Worker inserts that email as `admin`.
-Remove `BOOTSTRAP_ADMIN_EMAIL` after verifying the admin account is created.
+### V1 — Security Core
+- Cloudflare Access JWT validation.
+- Roles: admin, analyst, viewer.
+- Asset registration, manual admin verification and fail-closed scope.
+- Tenant-aware audit records.
+- MCP read-only tools and safe header inspection.
+- Health endpoint: `GET /api/health`.
 
-## MCP
-Endpoint: `POST /mcp`
-Authentication: Cloudflare Access JWT in `CF-Access-JWT-Assertion` or `Authorization: Bearer <JWT>`.
-The MCP surface exposes read-only tools:
-- `dutuna_list_assets`
-- `dutuna_get_asset_security_headers`
-- `dutuna_list_findings`
+### V2 — AI Analyst and Reports
+- Evidence-based severity triage with confidence and defensive recommendations.
+- Uses Workers AI only if an AI binding and model are explicitly configured.
+- Without that binding, the engine is honestly reported as `rules-v1`; no model call or AI charge is made.
+- Agent pipeline can perform one read-only HTTPS GET to an admin-verified hostname, store observed missing-header findings, analyze evidence and create a JSON report.
+- No automated remediation.
 
-This starter implements a minimal JSON-RPC MCP-compatible transport. Validate compatibility against the MCP client you intend to use before production rollout.
+### V3 — Tool Governance
+- Tenant-scoped registry of signed Ed25519 manifests.
+- Public key is supplied as a Wrangler secret; private signing key stays offline and never enters this repository.
+- Only fixed handler IDs are accepted: `list_assets`, `get_headers`, `list_findings`.
+- Extension names must begin `dutuna_ext_`.
+- Tools start disabled. Activation/deactivation requires a pending approval, a different admin approver and one-time consumption.
 
-## Versions
-- V1: identity, RBAC, asset inventory, audit, safe MCP tools.
-- V2: AI-assisted triage and report generation; model output is untrusted and cannot execute tools.
-- V3: signed tool registry and isolated executor adapters; each tool requires scope, risk label and human approval policy.
-- V4: multi-agent orchestration, scheduled assessments, tenant isolation, governance and reporting.
+### V4 — Multi-Agent and Multi-Tenant
+- Tenant/workspace isolation for assets, findings, analyses, reports, audit events, agent runs, approvals and tool registry.
+- Admin can create tenants and invite members by email.
+- Membership roles are per tenant; tenant selection is supported with the `X-DUTUNA-TENANT` request header.
+- Agents: scope, header-audit, triage, governance and report. The workflow is sequential and auditable, not autonomous command execution.
 
-## Cost control
-Workers/D1 usage and Cloudflare product allowances can change. Check current plan limits before deployment.
-The starter does not create R2, Workers AI, Containers, paid subscriptions, DNS records or custom domains.
-Workers AI is optional and should be enabled only after confirming current availability/limits and explicitly binding it.
+## API overview
 
-## Tests
+| Method | Endpoint | Role / purpose |
+|---|---|---|
+| GET | `/api/health` | Public health |
+| GET | `/api/me`, `/api/tenant`, `/api/capabilities` | Authenticated identity and capabilities |
+| GET/POST | `/api/assets` | List/register assets |
+| POST | `/api/admin/verify-asset` | Admin verifies/rejects asset |
+| GET | `/api/findings` | Tenant-scoped findings |
+| POST | `/api/ai/analyze` | Analyze stored evidence |
+| POST | `/api/agents/run` | Run bounded multi-agent pipeline |
+| GET | `/api/agents/runs` | Agent run history |
+| GET | `/api/reports`, `/api/reports/:id` | List/read reports |
+| GET/POST | `/api/approvals` | List/request approvals |
+| POST | `/api/admin/approvals/:id` | Admin approve/reject (no self-approval) |
+| GET/POST | `/api/tools`, `/api/admin/tools` | List/register signed tenant tools |
+| POST | `/api/admin/tools/toggle` | Apply an approved, one-time tool toggle |
+| GET/POST | `/api/admin/members` | List/invite tenant members |
+| POST | `/api/admin/members/role` | Change a tenant member role |
+| POST | `/api/admin/tenants` | Create a tenant/workspace |
+| GET | `/api/audit` | Admin audit log |
+| POST | `/mcp` | Authenticated MCP JSON-RPC |
+
+## Local verification
+
+Requires Node.js 22+.
+
 ```bash
 npm install
+npm run typecheck
 npm test
+npx wrangler deploy --dry-run
 ```
+
+## New Cloudflare resources — deployment checklist
+
+**Do not point this project at an existing DUTUNA Worker or D1 database.** The Wrangler file names a new Worker and a new D1 database. The D1 ID remains a placeholder until a dedicated database is available.
+
+1. Create a dedicated D1 named `dutuna-hexstrike-ai-db` in the same Cloudflare account. Use the APAC location hint where available.
+2. Replace `REPLACE_WITH_NEW_D1_DATABASE_ID` in `wrangler.toml` with that database UUID.
+3. Create a Cloudflare Access self-hosted application for the final hostname and an allow policy for the operator/admin email addresses.
+4. Set `CF_ACCESS_TEAM_DOMAIN` and the application's `CF_ACCESS_AUD` in `wrangler.toml`. Set `BOOTSTRAP_ADMIN_EMAIL` to the exact initial administrator email.
+5. Run `npx wrangler d1 migrations apply DB --remote` from this repository.
+6. Set the Ed25519 public key using `npx wrangler secret put TOOL_REGISTRY_PUBLIC_KEY`. Optionally set `TOOL_REGISTRY_KEY_ID`.
+7. Deploy with `npx wrangler deploy`.
+8. Sign in through Cloudflare Access, confirm the bootstrap admin role, then remove `BOOTSTRAP_ADMIN_EMAIL` from Worker vars and deploy again.
+9. Invite analyst/viewer accounts from the Members panel.
+
+### AI model activation (optional, not enabled by default)
+
+To enable model-backed triage, first review current Workers AI availability and account limits. Only after approving that usage, add the Workers AI binding `AI` and an explicit `AI_MODEL` variable. Until then the product uses `rules-v1`, and its UI reports that the model is not configured.
+
+### D1 free-tier budget note
+
+Cloudflare's published Workers Free D1 allowance currently lists 10 databases per account, 5 million rows read/day, 100,000 rows written/day and 5 GB total storage. Exceeding daily read/write limits causes queries to fail until reset. The account currently has 10 D1 databases, so creating another dedicated D1 may require freeing a slot or confirming a paid plan. This project must not silently upgrade the account or delete another database.
+
+## CI
+
+GitHub Actions runs `npm install`, TypeScript typecheck and Vitest on pushes and pull requests. Deployment is intentionally separate from CI and requires an explicit Cloudflare credential and deployment action.
+
+## Important limitations
+
+- The current V2 fallback is deterministic evidence triage, not a generative model.
+- Asset verification is an admin governance action. Before public production use, add a domain-ownership challenge (DNS TXT or HTTP well-known token) before allowing verification.
+- MCP transport is a minimal JSON-RPC implementation; validate protocol compatibility with the intended MCP client before production use.
+- Reports are generated from stored evidence and the bounded header check, not from a full vulnerability scanner.
